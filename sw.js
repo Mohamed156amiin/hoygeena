@@ -1,8 +1,8 @@
-const C='hoygeena-0.3',F=['./','index.html','ayar.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','quran.js','hafs.ttf'];
+const C='hoygeena-0.4',F=['./','index.html','ayar.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','quran.js','hafs.ttf'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('hoygeena-')&&x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{if(e.data=='go')self.skipWaiting()});
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET'||u.origin!=location.origin)return;e.respondWith(caches.open(C).then(c=>c.match(e.request,{ignoreSearch:true}).then(m=>m||fetch(e.request))))});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET'||u.origin!=location.origin)return;e.respondWith(caches.open(C).then(c=>c.match(e.request,{ignoreSearch:true}).then(m=>m||fetch(e.request).then(r=>{if(r.ok&&F.includes(u.pathname.split('/').pop()||'./'))c.put(e.request,r.clone());return r}))))});
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window'}).then(l=>l[0]?l[0].focus():self.clients.openWindow('./')))});
 const db=()=>new Promise((r,j)=>{const q=indexedDB.open('hoygeena',1);q.onsuccess=()=>r(q.result);q.onerror=()=>j()}),G=(d,k)=>new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result&&q.result.v);q.onerror=()=>r()});
 self.addEventListener('periodicsync',e=>{if(e.tag=='hoy')e.waitUntil((async()=>{const d=await db(),s=await G(d,'sched')||[],n=Date.now(),z=await G(d,'sent')||{};for(const x of s)if(x.at<=n&&x.at>n-432e5&&!z[x.id]){z[x.id]=n;await self.registration.showNotification(x.t,{body:x.b,icon:'icon-192.png',tag:x.id})}d.transaction('kv','readwrite').objectStore('kv').put({k:'sent',v:z});d.close()})())});
